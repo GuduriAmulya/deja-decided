@@ -73,7 +73,7 @@ export const getDecisionAction = async (payload) => {
  * log-decision: records a new decision. If `supersedes` names an existing
  * decision, that one is marked superseded so the history stays readable.
  */
-export const logDecision = async (payload, context) => {
+export const logDecision = async (payload) => {
   const title = text(payload.title);
   const decision = text(payload.decision);
   if (!title || !decision) {
@@ -94,7 +94,6 @@ export const logDecision = async (payload, context) => {
     revisitIf: text(payload.revisitIf),
     tags: text(payload.tags)?.slice(0, 512) ?? null,
     owner: text(payload.owner),
-    ownerAccountId: context?.principal?.accountId ?? payload.context?.accountId ?? null,
     decidedOn,
     sourceUrl: text(payload.sourceUrl),
   });

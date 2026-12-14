@@ -31,7 +31,10 @@ const CREATE_STATUS_INDEX = `CREATE INDEX idx_decisions_status ON decisions (sta
 // Each migration has a permanent name; Forge records which ones already ran.
 const migrations = migrationRunner
   .enqueue('v001_create_decisions', CREATE_DECISIONS)
-  .enqueue('v002_index_status', CREATE_STATUS_INDEX);
+  .enqueue('v002_index_status', CREATE_STATUS_INDEX)
+  // The app no longer stores Atlassian account IDs (no personal data);
+  // clear any saved before that change. The column stays, always NULL.
+  .enqueue('v003_clear_account_ids', 'UPDATE decisions SET owner_account_id = NULL');
 
 let schemaReady = false;
 
@@ -54,7 +57,7 @@ export const runMigrations = async () => {
 
 // Columns returned to callers (camelCase names for JavaScript).
 const COLUMNS = `id, title, decision, rationale, rejected, revisit_if AS revisitIf, tags,
-  owner, owner_account_id AS ownerAccountId, decided_on AS decidedOn,
+  owner, decided_on AS decidedOn,
   source_url AS sourceUrl, status, superseded_by AS supersededBy`;
 
 // Forge SQL returns dates as strings; keep just YYYY-MM-DD.
@@ -66,8 +69,8 @@ export const insertDecision = async (d) => {
   const result = await sql
     .prepare(
       `INSERT INTO decisions
-        (title, decision, rationale, rejected, revisit_if, tags, owner, owner_account_id, decided_on, source_url)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        (title, decision, rationale, rejected, revisit_if, tags, owner, decided_on, source_url)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .bindParams(
       d.title,
@@ -77,7 +80,6 @@ export const insertDecision = async (d) => {
       d.revisitIf ?? null,
       d.tags ?? null,
       d.owner ?? null,
-      d.ownerAccountId ?? null,
       d.decidedOn ?? new Date().toISOString().slice(0, 10),
       d.sourceUrl ?? null
     )

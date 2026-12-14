@@ -1,4 +1,9 @@
 {
+  "name": "deja-decided",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/"
+  },
   "dependencies": {
     "@forge/api": "^8.6.0",
     "@forge/bridge": "^7.5.0",
