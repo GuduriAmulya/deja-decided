@@ -1,0 +1,145 @@
+modules:
+  rovo:agent:
+    - key: deja-decided-agent
+      name: Déjà Decided
+      description: Remembers what your team already decided, why, and when to revisit it.
+      prompt: resource:agent-resource;prompt.md
+      conversationStarters:
+        - Have we already decided this?
+        - Log a decision
+        - Why did we choose our database?
+      actions:
+        - find-decisions
+        - get-decision
+        - log-decision
+  action:
+    - key: find-decisions
+      name: Find past decisions
+      function: find-decisions-fn
+      actionVerb: GET
+      description: >
+        Searches the team's decision ledger for past decisions related to a topic,
+        question, Jira issue summary or page title. Use this before answering any
+        question about whether something was already decided, why a choice was made,
+        or what the team agreed on.
+      inputs:
+        query:
+          title: Query
+          type: string
+          required: true
+          description: The topic, question or issue summary to search for, in plain words.
+    - key: get-decision
+      name: Get a decision
+      function: get-decision-fn
+      actionVerb: GET
+      description: Returns the full details of one decision by its id, such as DEC-12.
+      inputs:
+        id:
+          title: Decision id
+          type: string
+          required: true
+          description: The decision id, for example DEC-12 or 12.
+    - key: log-decision
+      name: Log a decision
+      function: log-decision-fn
+      actionVerb: CREATE
+      description: >
+        Records a new team decision in the ledger. Use when the user says a decision
+        was made and wants it remembered. If it replaces an earlier decision, pass
+        that decision's id in supersedes.
+      inputs:
+        title:
+          title: Title
+          type: string
+          required: true
+          description: A short name for the decision, for example "Primary database".
+        decision:
+          title: Decision
+          type: string
+          required: true
+          description: What was decided, in one or two sentences.
+        rationale:
+          title: Why
+          type: string
+          required: false
+          description: Why the team chose this.
+        rejected:
+          title: Rejected options
+          type: string
+          required: false
+          description: Alternatives that were considered and rejected.
+        revisitIf:
+          title: Revisit if
+          type: string
+          required: false
+          description: Conditions under which the decision should be reconsidered.
+        tags:
+          title: Tags
+          type: string
+          required: false
+          description: Comma-separated keywords, for example "database, backend".
+        owner:
+          title: Owner
+          type: string
+          required: false
+          description: Name of the person or team that made the decision.
+        decidedOn:
+          title: Decided on
+          type: string
+          required: false
+          description: Date of the decision as YYYY-MM-DD. Defaults to today.
+        sourceUrl:
+          title: Source link
+          type: string
+          required: false
+          description: Link to the Jira issue or Confluence page where it was decided.
+        supersedes:
+          title: Supersedes
+          type: string
+          required: false
+          description: Id of an earlier decision this one replaces, for example DEC-3.
+  jira:issueContext:
+    - key: deja-check
+      resource: issue-panel-resource
+      resolver:
+        function: issue-resolver-fn
+      render: native
+      title: Déjà check
+      label: Past decisions
+      description: Shows past team decisions that this issue re-opens.
+      dynamicProperties:
+        function: issue-status-fn
+  sql:
+    - key: main
+      engine: mysql
+  scheduledTrigger:
+    - key: deja-decided-migrations
+      function: migrations-fn
+      interval: hour
+  function:
+    - key: find-decisions-fn
+      handler: index.findDecisions
+    - key: get-decision-fn
+      handler: index.getDecisionAction
+    - key: log-decision-fn
+      handler: index.logDecision
+    - key: migrations-fn
+      handler: index.runMigrations
+    - key: issue-resolver-fn
+      handler: index.issueResolver
+    - key: issue-status-fn
+      handler: index.issueStatus
+resources:
+  - key: agent-resource
+    path: resources/agent
+  - key: issue-panel-resource
+    path: src/frontend/issue-panel.jsx
+permissions:
+  scopes:
+    - read:jira-work
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/6846887f-9f2d-4ff2-bce6-48fc1ff3d4e3
