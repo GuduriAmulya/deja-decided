@@ -9,19 +9,6 @@ export const adfToText = (node) => {
   return (node.content ?? []).map(adfToText).join(' ');
 };
 
-const fetchIssue = async (issueKey) => {
-  const res = await api
-    .asUser()
-    .requestJira(route`/rest/api/3/issue/${issueKey}?fields=summary,description,labels`);
-  if (!res.ok) throw new Error(`Could not read ${issueKey}: ${res.status}`);
-  const { fields } = await res.json();
-  return {
-    summary: fields.summary ?? '',
-    labels: (fields.labels ?? []).join(' '),
-    description: adfToText(fields.description).replace(/\s+/g, ' ').trim(),
-  };
-};
-
 /**
  * Ranks decisions against the issue. The summary (plus labels) is the
  * strongest signal; description sentences are ranked one by one. Each decision keeps its best score.

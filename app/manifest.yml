@@ -8,10 +8,12 @@ modules:
         - Have we already decided this?
         - Log a decision
         - Why did we choose our database?
+        - Find decisions in this issue
       actions:
         - find-decisions
         - get-decision
         - log-decision
+        - read-issue
   rovo:mcp:
     - key: deja-decided-mcp
       name: Déjà Decided
@@ -19,6 +21,7 @@ modules:
         - find-decisions
         - get-decision
         - log-decision
+        - read-issue
   action:
     - key: find-decisions
       name: Find past decisions
@@ -105,6 +108,26 @@ modules:
           type: string
           required: false
           description: Id of an earlier decision this one replaces, for example DEC-3.
+    - key: read-issue
+      name: Read a Jira issue
+      function: read-issue-fn
+      actionVerb: GET
+      description: >
+        Reads a Jira issue's summary, description and comments, and lists the
+        sentences that look like decisions. Use it to find decisions in an
+        issue that have not been logged yet, before calling log-decision.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: The Jira issue key, for example PLAT-123. Defaults to the issue being viewed.
+  trigger:
+    - key: deja-watch
+      function: issue-event-fn
+      events:
+        - avi:jira:created:issue
+        - avi:jira:commented:issue
   jira:issueContext:
     - key: deja-check
       resource: issue-panel-resource
@@ -145,6 +168,10 @@ modules:
       handler: index.issueStatus
     - key: ledger-resolver-fn
       handler: index.ledgerResolver
+    - key: read-issue-fn
+      handler: index.readIssue
+    - key: issue-event-fn
+      handler: index.onIssueEvent
 resources:
   - key: agent-resource
     path: resources/agent
@@ -155,6 +182,7 @@ resources:
 permissions:
   scopes:
     - read:jira-work
+    - write:jira-work
 app:
   rovo:
     tag: deja

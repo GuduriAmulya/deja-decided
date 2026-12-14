@@ -8,6 +8,8 @@
  */
 import { insertDecision, getDecision, listDecisions, markSuperseded } from './db';
 import { rankDecisions } from './rank';
+import { fetchIssue } from './issue';
+import { spotDecisions } from './signals';
 
 const ref = (d) => `DEC-${d.id}`;
 
@@ -108,4 +110,43 @@ export const logDecision = async (payload) => {
   ]
     .filter((line) => line !== null)
     .join('\n');
+};
+
+/**
+ * read-issue: gives the agent an issue's text, plus decisions the app's own
+ * heuristics spotted in it, so it can propose decisions to log.
+ * The agent then confirms with the user and calls log-decision for each one.
+ */
+export const readIssue = async (payload, context) => {
+  const key = String(payload.issueKey ?? context?.jira?.issueKey ?? '').trim().toUpperCase();
+  if (!/^[A-Z][A-Z0-9_]+-\d+$/.test(key)) return 'Please give a Jira issue key such as PLAT-123.';
+
+  let issue;
+  try {
+    issue = await fetchIssue(key);
+  } catch (error) {
+    console.error('[deja] read-issue failed', error);
+    return `I could not read ${key}. Check the key and that you can see the issue.`;
+  }
+  const active = await listDecisions('active');
+  const spotted = spotDecisions([issue.description, ...issue.comments], active, 5);
+  const url = context?.jira?.url && String(context.jira.url).includes(key) ? context.jira.url : null;
+
+  return [
+    `Issue ${key}: ${issue.summary}`,
+    url ? `Link (use as sourceUrl when logging): ${url}` : `When logging, ask the user for the issue link if they want it saved, or leave sourceUrl empty.`,
+    '',
+    'Description:',
+    issue.description.slice(0, 3000) || '(empty)',
+    '',
+    `Comments (${issue.comments.length}, oldest first):`,
+    ...issue.comments.slice(-20).map((c, i) => `${i + 1}. ${c.slice(0, 800)}`),
+    '',
+    spotted.length
+      ? [
+          'Sentences that look like decisions:',
+          ...spotted.map((s) => `- "${s.quote}"${s.alreadyLogged ? ` (already logged as DEC-${s.alreadyLogged})` : ''}`),
+        ].join('\n')
+      : 'No sentence clearly states a decision; read the text above for decisions that are implied.',
+  ].join('\n');
 };

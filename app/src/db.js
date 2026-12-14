@@ -63,28 +63,41 @@ const COLUMNS = `id, title, decision, rationale, rejected, revisit_if AS revisit
 // Forge SQL returns dates as strings; keep just YYYY-MM-DD.
 const clean = (row) => (row ? { ...row, decidedOn: row.decidedOn ? String(row.decidedOn).slice(0, 10) : null } : null);
 
-/** Inserts a decision and returns it with its new id. */
-export const insertDecision = async (d) => {
+/**
+ * Inserts a decision and returns it with its new id.
+ * Ids are assigned as highest + 1 rather than by AUTO_INCREMENT: Forge SQL
+ * (TiDB) hands out auto-increment ids in large blocks, so ids would jump
+ * from DEC-13 to DEC-30001. Retries once if two inserts race for an id.
+ */
+export const insertDecision = async (d, attempt = 0) => {
   await ensureSchema();
-  const result = await sql
-    .prepare(
-      `INSERT INTO decisions
-        (title, decision, rationale, rejected, revisit_if, tags, owner, decided_on, source_url)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    )
-    .bindParams(
-      d.title,
-      d.decision,
-      d.rationale ?? null,
-      d.rejected ?? null,
-      d.revisitIf ?? null,
-      d.tags ?? null,
-      d.owner ?? null,
-      d.decidedOn ?? new Date().toISOString().slice(0, 10),
-      d.sourceUrl ?? null
-    )
-    .execute();
-  return getDecision(result.rows.insertId);
+  const { rows } = await sql.prepare('SELECT COALESCE(MAX(id), 0) + 1 AS next FROM decisions').execute();
+  const id = Number(rows[0].next);
+  try {
+    await sql
+      .prepare(
+        `INSERT INTO decisions
+          (id, title, decision, rationale, rejected, revisit_if, tags, owner, decided_on, source_url)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .bindParams(
+        id,
+        d.title,
+        d.decision,
+        d.rationale ?? null,
+        d.rejected ?? null,
+        d.revisitIf ?? null,
+        d.tags ?? null,
+        d.owner ?? null,
+        d.decidedOn ?? new Date().toISOString().slice(0, 10),
+        d.sourceUrl ?? null
+      )
+      .execute();
+  } catch (error) {
+    if (attempt === 0 && /duplicate/i.test(String(error?.message ?? error))) return insertDecision(d, 1);
+    throw error;
+  }
+  return getDecision(id);
 };
 
 /** Fetches one decision by id, or null. */
