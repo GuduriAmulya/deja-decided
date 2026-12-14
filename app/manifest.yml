@@ -12,6 +12,13 @@ modules:
         - find-decisions
         - get-decision
         - log-decision
+  rovo:mcp:
+    - key: deja-decided-mcp
+      name: Déjà Decided
+      tools:
+        - find-decisions
+        - get-decision
+        - log-decision
   action:
     - key: find-decisions
       name: Find past decisions
@@ -138,6 +145,14 @@ permissions:
   scopes:
     - read:jira-work
 app:
+  rovo:
+    tag: deja
+    description: Team decision ledger - check if something was already decided, why, and log new decisions
+    keywords:
+      - decisions
+      - decision-log
+      - adr
+      - rationale
   runtime:
     name: nodejs24.x
     memoryMB: 256
