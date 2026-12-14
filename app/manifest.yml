@@ -116,6 +116,13 @@ modules:
       description: Shows past team decisions that this issue re-opens.
       dynamicProperties:
         function: issue-status-fn
+  jira:globalPage:
+    - key: deja-ledger
+      resource: ledger-page-resource
+      resolver:
+        function: ledger-resolver-fn
+      render: native
+      title: Déjà Decided ledger
   sql:
     - key: main
       engine: mysql
@@ -136,11 +143,15 @@ modules:
       handler: index.issueResolver
     - key: issue-status-fn
       handler: index.issueStatus
+    - key: ledger-resolver-fn
+      handler: index.ledgerResolver
 resources:
   - key: agent-resource
     path: resources/agent
   - key: issue-panel-resource
     path: src/frontend/issue-panel.jsx
+  - key: ledger-page-resource
+    path: src/frontend/ledger-page.jsx
 permissions:
   scopes:
     - read:jira-work

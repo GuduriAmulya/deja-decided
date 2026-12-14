@@ -2,3 +2,4 @@
 export { findDecisions, getDecisionAction, logDecision } from './actions';
 export { runMigrations } from './db';
 export { issueResolver, issueStatus } from './issue';
+export { ledgerResolver } from './ledger';

@@ -104,6 +104,15 @@ export const listDecisions = async (status = 'active', limit = 500) => {
   return result.rows.map(clean);
 };
 
+/** Every decision, active and superseded, newest first. */
+export const listAllDecisions = async () => {
+  await ensureSchema();
+  const result = await sql
+    .prepare(`SELECT ${COLUMNS} FROM decisions ORDER BY decided_on DESC, id DESC LIMIT 1000`)
+    .execute();
+  return result.rows.map(clean);
+};
+
 /** Marks an old decision as superseded by a newer one. */
 export const markSuperseded = async (oldId, newId) => {
   await ensureSchema();
