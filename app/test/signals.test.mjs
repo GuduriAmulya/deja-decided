@@ -56,3 +56,10 @@ test('"the team agreed that" counts as a decision', () => {
   assert.ok(c, 'expected a spotted decision');
   assert.match(c.rationale, /runs every browser/);
 });
+
+test('a comma before "because" is not left on the decision; rejected stops at "for all new"', () => {
+  const [c] = spotDecisions(['After the spike we decided to use Playwright instead of Cypress for all new end-to-end tests, because it runs every browser in parallel.'], []);
+  assert.equal(c.decision, 'After the spike we decided to use Playwright instead of Cypress for all new end-to-end tests');
+  assert.equal(c.rejected, 'Cypress');
+  assert.equal(c.rationale, 'it runs every browser in parallel');
+});

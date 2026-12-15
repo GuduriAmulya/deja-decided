@@ -63,7 +63,12 @@ const Spotted = ({ s, onLogged }) => {
     revisitIf: '',
   });
   const [state, setState] = useState(null);
-  const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
+  // Uncontrolled fields plus functional updates: a value echoed back through the
+  // Forge bridge can't overwrite newer keystrokes, and pasted text isn't dropped.
+  const set = (key) => (e) => {
+    const value = e.target.value;
+    setForm((prev) => ({ ...prev, [key]: value }));
+  };
 
   const save = async () => {
     if (!form.title.trim()) return setState({ error: 'Give it a short title first.' });
@@ -85,15 +90,15 @@ const Spotted = ({ s, onLogged }) => {
           {`“${s.quote}”`}
         </Text>
         <Label labelFor="t">Title</Label>
-        <Textfield id="t" placeholder="For example: Session storage" value={form.title} onChange={set('title')} />
+        <Textfield id="t" placeholder="For example: Session storage" defaultValue="" onChange={set('title')} />
         <Label labelFor="d">Decided</Label>
-        <TextArea id="d" value={form.decision} onChange={set('decision')} />
+        <TextArea id="d" defaultValue={s.decision} onChange={set('decision')} />
         <Label labelFor="w">Why</Label>
-        <Textfield id="w" value={form.rationale} onChange={set('rationale')} />
+        <Textfield id="w" defaultValue={s.rationale ?? ''} onChange={set('rationale')} />
         <Label labelFor="r">Rejected options</Label>
-        <Textfield id="r" value={form.rejected} onChange={set('rejected')} />
+        <Textfield id="r" defaultValue={s.rejected ?? ''} onChange={set('rejected')} />
         <Label labelFor="v">Revisit if</Label>
-        <Textfield id="v" placeholder="For example: traffic passes 10k requests per second" value={form.revisitIf} onChange={set('revisitIf')} />
+        <Textfield id="v" placeholder="For example: traffic passes 10k requests per second" defaultValue="" onChange={set('revisitIf')} />
         {state?.error ? <SectionMessage appearance="error">{state.error}</SectionMessage> : null}
         <Inline>
           <LoadingButton appearance="primary" isLoading={!!state?.saving} onClick={save}>

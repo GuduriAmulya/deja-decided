@@ -102,8 +102,10 @@ const App = () => {
         <Box xcss={searchStyle}>
           <Textfield
             placeholder="Search decisions, or ask a question like 'should we use Kafka?'"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              const value = e.target.value;
+              setQuery(value);
+            }}
           />
         </Box>
         <Button onClick={loadSamples} isDisabled={loading}>

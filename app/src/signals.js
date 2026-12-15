@@ -109,12 +109,12 @@ export const spotDecisions = (texts, decisions = [], max = 3) => {
       const next = parts[i + 1] ?? '';
       const because = sentence.match(/\b(?:because|since|as)\b\s+(.+)$/i)?.[1] ??
         next.match(/^(?:because|this is because|reason:|the reason is|why:)\s*(.+)$/i)?.[1];
-      const rejected = sentence.match(/\b(?:instead of|rather than)\s+(.+?)(?=\s+(?:because|since|as)\b|[.,;]|$)/i)?.[1];
+      const rejected = sentence.match(/\b(?:instead of|rather than)\s+(.+?)(?=\s+(?:because|since|as)\b|\s+(?:for|across|in)\s+(?:all|any|every|new|the|our)\b|[.,;]|$)/i)?.[1];
       const decision = sentence
         .replace(/\s*\b(?:because|since)\b.+$/i, '')
         .replace(/^.*?\bdecision\s*:\s*/i, '')
-        .replace(/[.!]+$/, '')
-        .trim();
+        .trim()
+        .replace(/[\s.!,;:]+$/, '');
       if (out.some((c) => c.decision === decision)) return;
       const already = rankDecisions(decision, decisions, { limit: 1, minScore: 0.6 })[0];
       out.push({
