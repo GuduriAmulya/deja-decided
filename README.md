@@ -2,7 +2,7 @@
 
 **Your team's memory for decisions.** Déjà Decided is a Forge app for Jira with a Rovo agent that remembers what your team already decided, why, what was rejected, and when to revisit it. It speaks up on its own when someone starts re-arguing a settled question, when a decision's "revisit if" condition looks met, and when a decision is made in a comment but never written down.
 
-Built for [Codegeist 2026](https://codegeist.devpost.com/).
+Built for [Codegeist 2026](https://codegeist2026.devpost.com/).
 
 ## The problem
 
@@ -39,7 +39,7 @@ Teams re-debate questions they settled months ago: *"Should we move to Postgres?
 
 ## How it works
 
-- **Forge app, Runs on Atlassian.** Everything runs on Atlassian's platform; no data leaves the site.
+- **Forge app, Runs on Atlassian.** Everything runs on Atlassian's platform, and the app makes no calls to outside services. If a site admin turns on MCP, people can connect tools such as Claude Code, which can then read and log decisions.
 - **Forge SQL** stores the decision ledger: one row per decision with status (`active` / `superseded`) and a link to the decision that replaced it.
 - **Matching:** an in-app BM25 ranker with synonyms (Postgres = PostgreSQL = pg, k8s = Kubernetes, toggles = flags…) and light stemming. Jira issues are matched on summary and labels, and on each description sentence separately, so one sentence like "replace MySQL with Postgres" in a long description is enough.
 - **Revisit conditions:** a sentence must share at least two topic words with a decision's "revisit if" condition; when both mention numbers (with k/m suffixes), the issue's number must actually be past the threshold, so "MAU reached 20k" does not trigger a 50k condition. Lower bounds ("falls below 50 fps") work too.
